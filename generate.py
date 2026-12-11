@@ -90,9 +90,12 @@ def create_metadata(h, m, s, size, path):
     return data
     
 if __name__ == "__main__":
-    out_folder = './image/'
-    if not os.path.exists(out_folder):
-        os.mkdir(out_folder)
+    i2t_folder = './image/i2t'
+    t2i_folder = './image/t2i'
+    if not os.path.exists(i2t_folder):
+        os.mkdir(i2t_folder)
+    if not os.path.exists(t2i_folder):
+        os.mkdir(t2i_folder)
 
     kits_dir = './kits'
     sec_num = 4
@@ -106,18 +109,38 @@ if __name__ == "__main__":
             print(f'{kit_ID} has been generated, continue!')
             continue
         face_path = os.path.join(kits_dir, kit, "clock_face.png")
+        
         hour_hand_path=os.path.join(kits_dir, kit, "hour_hand.png")
+        t2i_hour_hand_path=os.path.join(kits_dir, kit, "hour_hand_w.png")
+        if not os.path.isfile(t2i_hour_hand_path):
+            t2i_hour_hand_path=os.path.join(kits_dir, kit, "hour_hand.png")
+            
         minute_hand_path=os.path.join(kits_dir, kit, "minute_hand.png")
+        t2i_minute_hand_path=os.path.join(kits_dir, kit, "minute_hand_w.png")
+        if not os.path.isfile(t2i_minute_hand_path):
+            t2i_minute_hand_path=os.path.join(kits_dir, kit, "minute_hand.png")
+            
         if kit_ID.startswith('A'):
             second_hand_path=os.path.join(kits_dir, kit, "second_hand.png")
+            t2i_second_hand_path=os.path.join(kits_dir, kit, "second_hand_w.png")
+            if not os.path.isfile(t2i_second_hand_path):
+                t2i_second_hand_path=os.path.join(kits_dir, kit, "second_hand.png")
         else:
             second_hand_path=None
+            t2i_second_hand_path=None
 
         generator = ClockImageGenerator(
             face_path=face_path,
             hour_hand_path=hour_hand_path,
             minute_hand_path=minute_hand_path,
             second_hand_path=second_hand_path
+        )
+
+        t2i_generator = ClockImageGenerator(
+            face_path=face_path,
+            hour_hand_path=t2i_hour_hand_path,
+            minute_hand_path=t2i_minute_hand_path,
+            second_hand_path=t2i_second_hand_path
         )
 
         meta_data = []
@@ -138,14 +161,15 @@ if __name__ == "__main__":
                     else:
                         image_name = 'clock_%s_%02d_%02d.jpg' % (kit_ID, h, m)
 
+                    generator.generate_clock_image(h, m, s, size, os.path.join(i2t_folder, image_name))
+                    t2i_generator.generate_clock_image(h, m, s, size, os.path.join(t2i_folder, image_name))
                     #meta data
-                    generator.generate_clock_image(h, m, s, size, os.path.join(out_folder, image_name))
-                    data = create_metadata(h, m, s, size, os.path.join(out_folder, image_name))
+                    data = create_metadata(h, m, s, size, os.path.join(i2t_folder, image_name))
                     meta_data.append(data)
                     
                     #i2t data
                     label = "[%02d:%02d]" % (h, m)
-                    data = {"image": os.path.join(out_folder, image_name),
+                    data = {"image": os.path.join(i2t_folder, image_name),
                             "conversations": [{
                                 "from": "human",
                                 "value": "<image>\nWhat time does the clock in the picture indicate?"},{
@@ -159,7 +183,7 @@ if __name__ == "__main__":
                     cap = {
                                     "task_type": "t2i",
                                     "instruction": t2i_prompt,
-                                    "output_image": os.path.join(train_dir, image_name)
+                                    "output_image": os.path.join(t2i_folder, image_name)
                                 }
                     t2i_lines.append(json.dumps(cap, ensure_ascii=False)+'\n')
             print('Images of %s-%02d:xx have been generated.' % (kit_ID, h))
